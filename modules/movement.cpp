@@ -28,15 +28,26 @@ struct BridgeAssistB : Behavior {
     if (m.bval("bridge-assist-require-sneak") && !snap.self.sneaking) { release(game); return; }
     if (m.bval("bridge-assist-ground-check") && !snap.self.onGround) { release(game); return; }
 
-    // extrapolate where we will be; the reference checks the 3 blocks under that column
-    float ahead = blatant ? 0.45f : 0.25f;
-    ahead += m.fval("bridge-assist-edge-offset");
-    Vec3 next = snap.self.pos + snap.self.velocity * ahead;
-    bool floor = game.blockAt(Vec3(snap.self.pos.x, snap.self.pos.y - 1.2f, snap.self.pos.z));
-    for (int i = 1; i <= 3 && !floor; i++) // any solid within 3 below -> still safe
-      floor = game.blockAt(Vec3(next.x, snap.self.pos.y - 0.2f - (float)i, next.z));
-    bool moving = snap.self.velocity.length() > 0.03f;
-    bool want = moving && !floor;
+    // Only sneak at the end of the block. Walk in the horizontal velocity
+    // direction and check the block top just under the feet. If the floor is
+    // there, we are still on the block. If it is missing within the lookahead
+    // (player half-width + edge offset), we are at the edge: sneak then.
+    Vec3 vel(snap.self.velocity.x, 0.f, snap.self.velocity.z);
+    float speed = vel.length();
+    bool want = false;
+    if (speed > 0.03f) {
+      Vec3 dir = vel / speed;
+      Vec3 side(-dir.z, 0.f, dir.x);
+      float footY = snap.self.pos.y - 0.1f; // just below the feet: the support block
+      bool supported = game.blockAt(Vec3(snap.self.pos.x, footY, snap.self.pos.z));
+      if (supported) {
+        float reach = 0.3f + m.fval("bridge-assist-edge-offset");
+        for (int k = -1; k <= 1; k++) {
+          Vec3 probe = snap.self.pos + dir * reach + side * (0.25f * (float)k);
+          if (!game.blockAt(Vec3(probe.x, footY, probe.z))) { want = true; break; }
+        }
+      }
+    }
     if (want != sneaking_) {
       game.setKey(keys::K_LEFT_SHIFT, want);
       sneaking_ = want;
