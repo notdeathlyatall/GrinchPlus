@@ -14,12 +14,15 @@ using namespace grinch;
 namespace {
 struct BridgeAssistB : Behavior {
   bool sneaking_ = false;
+  uint64_t pressMs_ = 0;
   void release(Game& game) {
     if (sneaking_) { game.setKey(keys::K_LEFT_SHIFT, false); sneaking_ = false; }
   }
   void frame(Module& m, Game& game, const GameSnapshot& snap) override {
     if (!m.enabled.load()) { release(game); return; }
-    if (!snap.inGame || snap.onScreen || client().gameplayPaused()) { release(game); return; }
+    // Keep working while a Minecraft screen (inventory, chat) is open: the game
+    // drops the sneak key when a screen opens, so the key is re-pressed below.
+    if (!snap.inGame || client().gameplayPaused()) { release(game); return; }
 
     // the reference FastBridge gates: only assist while actually bridging
     if (!snap.self.holdingBlock) { release(game); return; } // blocks in hand
@@ -28,15 +31,16 @@ struct BridgeAssistB : Behavior {
     if (m.bval("bridge-assist-require-sneak") && !snap.self.sneaking) { release(game); return; }
     if (m.bval("bridge-assist-ground-check") && !snap.self.onGround) { release(game); return; }
 
-    // Only sneak at the end of the block. Walk in the horizontal velocity
-    // direction and check the block top just under the feet. If the floor is
-    // there, we are still on the block. If it is missing within the lookahead
-    // (player half-width + edge offset), we are at the edge: sneak then.
+    // Only sneak at the end of the block. Check the block top just under the
+    // feet ahead of us. Use the walk direction while moving; when no key is
+    // held (or sneak stops the movement at the edge), use the look direction.
     Vec3 vel(snap.self.velocity.x, 0.f, snap.self.velocity.z);
     float speed = vel.length();
+    Vec3 dir = speed > 0.03f ? vel / speed : mcLookDir(snap.self.yaw, 0.f);
+    dir.y = 0.f;
+    dir = dir.normalized();
     bool want = false;
-    if (speed > 0.03f) {
-      Vec3 dir = vel / speed;
+    if (dir.length() > 0.5f) {
       Vec3 side(-dir.z, 0.f, dir.x);
       float footY = snap.self.pos.y - 0.1f; // just below the feet: the support block
       bool supported = game.blockAt(Vec3(snap.self.pos.x, footY, snap.self.pos.z));
@@ -48,9 +52,17 @@ struct BridgeAssistB : Behavior {
         }
       }
     }
-    if (want != sneaking_) {
-      game.setKey(keys::K_LEFT_SHIFT, want);
-      sneaking_ = want;
+    if (want) {
+      // Hold sneak continuously at the edge. Re-assert the key now and then
+      // so the game cannot drop it (for example when a screen opens).
+      uint64_t now = nowMs();
+      if (!sneaking_ || now - pressMs_ >= 100) {
+        game.setKey(keys::K_LEFT_SHIFT, true);
+        sneaking_ = true;
+        pressMs_ = now;
+      }
+    } else {
+      release(game);
     }
   }
   void onDisable(Module&) override {
