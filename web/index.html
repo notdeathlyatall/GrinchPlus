@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grinch Client</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0f1210; --card: #16201a; --line: #24352a; --accent: #4ade80; --text: #e8f0ea; --dim: #9db0a3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    header { padding: 56px 24px 40px; text-align: center; background: radial-gradient(circle at top, #1d3a29 0%, var(--bg) 70%); border-bottom: 1px solid var(--line); }
+    header h1 { margin: 0 0 8px; font-size: 2.4rem; letter-spacing: 0.04em; }
+    header p { margin: 0; color: var(--dim); }
+    main { max-width: 880px; margin: 0 auto; padding: 32px 20px 56px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+    .card h2 { margin: 0 0 8px; font-size: 1.05rem; color: var(--accent); }
+    .card p, .card li { margin: 0; color: var(--dim); font-size: 0.95rem; }
+    .card ul { margin: 0; padding-left: 18px; }
+    section { margin-top: 28px; }
+    h2.title { font-size: 1.3rem; margin: 0 0 12px; }
+    code { background: #0b0f0c; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--accent); }
+    footer { text-align: center; color: var(--dim); font-size: 0.85rem; padding: 24px; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GRINCH</h1>
+    <p>Minecraft Java Edition 1.21.11 utility client for Fabric (Windows x64)</p>
+  </header>
+  <main>
+    <div class="grid">
+      <div class="card">
+        <h2>Start</h2>
+        <p>Launch Minecraft 1.21.11 with Fabric, enter a world, then open <code>Grinch.exe</code>. Pick Internal or External mode. Press <code>Right Shift</code> to open the menu.</p>
+      </div>
+      <div class="card">
+        <h2>Modules</h2>
+        <ul>
+          <li>Combat, movement, visual, and utility modules</li>
+          <li>ClickGUI, HUD, keybinds, profiles, friends</li>
+          <li>Player Bypass and Prime Chunk Finder</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Privacy</h2>
+        <ul>
+          <li>No telemetry or external servers</li>
+          <li>Local settings in <code>%LOCALAPPDATA%\Grinch</code></li>
+          <li>Debug logs only with <code>GRINCH_DEBUG=1</code></li>
+        </ul>
+      </div>
+    </div>
+    <section>
+      <h2 class="title">Notes</h2>
+      <div class="card">
+        <p>Grinch is intended for local worlds. Use multiplayer features only where the server allows them. This page is embedded in <code>Grinch.exe</code> and is rebuilt with the project.</p>
+      </div>
+    </section>
+  </main>
+  <footer>Grinch Client &middot; one simple embedded page</footer>
+</body>
+</html>

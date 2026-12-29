@@ -8,6 +8,7 @@ namespace grinch::loader {
 
 inline constexpr uint16_t RES_DLL = 1;
 inline constexpr uint16_t RES_EXTERNAL = 2;
+inline constexpr uint16_t RES_HTML = 3; // web/index.html, embedded on every build
 
 std::vector<uint8_t> loadPayload(uint16_t resId);
 std::wstring dropToTemp(const std::vector<uint8_t>& bytes, const wchar_t* ext);

@@ -39,8 +39,14 @@ inline void hex(char* p, int& n, uint64_t v) {
 }
 inline void log(const char* tag, uint64_t a, uint64_t b, uint64_t c) {
   if (!GetEnvironmentVariableA("GRINCH_DEBUG", nullptr, 0)) return;
-  HANDLE f = CreateFileW(L"C:\\Users\\rey\\Downloads\\Client\\GRINCH-Client\\build\\test\\tlsboot.log",
-                        FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+  // %TEMP% (always present, no hardcoded user path). CRT-free: manual copy.
+  wchar_t path[MAX_PATH];
+  DWORD dlen = GetTempPathW(MAX_PATH, path);
+  const wchar_t* name = L"grinch-tlsboot.log";
+  if (!dlen || dlen + 19 > MAX_PATH) return;
+  for (size_t i = 0; i <= 18; i++) path[dlen + i] = name[i]; // name + NUL
+  HANDLE f = CreateFileW(path, FILE_APPEND_DATA,
+                        FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                         OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (f == INVALID_HANDLE_VALUE) return;
   char buf[224]; int n = 0;
