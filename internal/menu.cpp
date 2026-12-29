@@ -297,7 +297,6 @@ static void shutdownButton(ImDrawList* dl, ImVec2 tl) {
 // ---------------------------------------------------------------- setting controls
 // Every setting is one row: label left, control right. Sliders add a track beneath.
 static void settingControl(Module& m, Setting& s, float w) {
-  (void)m;
   ImGui::PushID(s.id.c_str());
   ImGui::PushFont(g_fSmall);
   ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -331,15 +330,20 @@ static void settingControl(Module& m, Setting& s, float w) {
           ImGui::PushStyleColor(c, 0u);
       }
       ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { 4.f, 0.f });
+      // Auto Clicker: High CPS (150) unlocks the CPS sliders up to 150
+      float hi = s.max;
+      if (m.id == "auto-clicker" && m.bval("auto-clicker-high-cps") &&
+          (s.id == "auto-clicker-cps" || s.id == "auto-clicker-min-cps" || s.id == "auto-clicker-max-cps"))
+        hi = 150.f;
       float v = s.f;
-      if (ImGui::SliderFloat("##f", &v, s.min, s.max, fmt)) { s.f = v; client().scheduleSave(); }
+      if (ImGui::SliderFloat("##f", &v, s.min, hi, fmt)) { s.f = v; client().scheduleSave(); }
       bool hot = ImGui::IsItemHovered() || ImGui::IsItemActive();
       ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
       ImGui::PopStyleVar();
       if (!typing) {
         ImGui::PopStyleColor(6);
         text(dl, g_fSmall, { p.x + w - vw, p.y + 2.f + (20.f - g_fSmall->FontSize) * 0.5f }, hot ? kText : kTextDim, val);
-        float t = s.max > s.min ? std::clamp((s.f - s.min) / (s.max - s.min), 0.f, 1.f) : 0.f;
+        float t = hi > s.min ? std::clamp((s.f - s.min) / (hi - s.min), 0.f, 1.f) : 0.f;
         float y = (a.y + b.y) * 0.5f, x0 = a.x + 7.f, x1 = b.x - 7.f, x = x0 + t * (x1 - x0); // the slider's grab travel
         dl->AddRectFilled({ a.x, y - 1.5f }, { b.x, y + 1.5f }, imc(kFieldHot), 1.5f);
         dl->AddRectFilled({ a.x, y - 1.5f }, { x, y + 1.5f }, imc(kAccent), 1.5f);

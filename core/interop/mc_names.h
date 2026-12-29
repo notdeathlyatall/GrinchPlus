@@ -40,6 +40,8 @@ namespace Mc {
   constexpr const char* fd_cameraEntity = "Lnet/minecraft/class_1297;";
   constexpr const char* f_mouseHandler = "field_1729";
   constexpr const char* fd_mouseHandler = "Lnet/minecraft/class_312;";
+  constexpr const char* f_overlay = "field_18175";
+  constexpr const char* fd_overlay = "Lnet/minecraft/class_4071;";
   constexpr const char* f_deltaTracker = "field_52750";
   constexpr const char* fd_deltaTracker = "Lnet/minecraft/class_9779$class_9781;";
   constexpr const char* f_fps = "field_1738";
@@ -1078,11 +1080,21 @@ namespace Mh {
   constexpr const char* md_ypos = "()D";
   constexpr const char* m_isMouseGrabbed = "method_1613";
   constexpr const char* md_isMouseGrabbed = "()Z";
+  constexpr const char* m_onMouseButton = "method_1601";
+  constexpr const char* md_onMouseButton = "(JLnet/minecraft/class_11910;I)V";
+}
+
+// net.minecraft.client.input.MouseButtonInfo (1.21.11)
+namespace Mbi {
+  constexpr const char* kClass = "net.minecraft.class_11910";
+  constexpr const char* cd_ctor = "(II)V";
 }
 
 // com.mojang.blaze3d.platform.Window
 namespace Win {
   constexpr const char* kClass = "net.minecraft.class_1041";
+  constexpr const char* m_getHandle = "method_4490";
+  constexpr const char* md_getHandle = "()J";
   constexpr const char* m_getWidth = "method_4489";
   constexpr const char* md_getWidth = "()I";
   constexpr const char* m_getHeight = "method_4506";

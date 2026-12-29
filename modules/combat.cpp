@@ -21,6 +21,7 @@ struct AutoClickerB : Behavior {
   uint64_t lastTarget_ = 0;
   // reference Ghost / Interval state
   uint64_t lastClickMs_ = 0;
+  uint64_t refNextUs_ = 0;        // next Ghost / Interval click (microseconds)
   float clickGapMs_ = 200.f;      // 1000 / random CPS in [Min, Max], re-rolled per click
   float reactBase_ = 0.f;         // per-session reaction mean: gauss(Reaction Time) within +-50
   float reactSetting_ = -1.f;     // Reaction Time it was rolled for
@@ -29,8 +30,10 @@ struct AutoClickerB : Behavior {
 
   static float gaussf(float mean, float sd) { return (float)gauss(rng(), mean, sd); }
   void rollGap(const Module& m) {
-    float lo = std::max(m.fval("auto-clicker-min-cps"), 1.f), hi = std::max(lo, m.fval("auto-clicker-max-cps"));
-    clickGapMs_ = 1000.f / (float)rng().range(lo, hi);
+    float cap = m.bval("auto-clicker-high-cps") ? 150.f : 25.f;
+    float lo = std::min(std::max(m.fval("auto-clicker-min-cps"), 1.f), cap);
+    float hi = std::max(lo, std::min(m.fval("auto-clicker-max-cps"), cap));
+    clickGapMs_ = 1000.f / (float)rng().range((double)lo, (double)hi);
   }
   float rollReact(const Module& m) {
     float rt = m.fval("auto-clicker-reaction-time");
@@ -56,7 +59,10 @@ struct AutoClickerB : Behavior {
     const EntityInfo* te = t ? byHandle(snap, t) : nullptr;
     bool ok = te && !te->dead && (te->kind != EntKind::Player || isEnemyOf(snap, *te, false)) &&
               distTo(snap, *te) <= reachLimit() + 0.3f;
-    if (ok && atk::mayAttack(50)) { if (atk::moduleHit(game, snap, t)) clicks::record(0); }
+    Module* ac = client().mm().byId("auto-clicker");
+    bool highCps = ac && ac->bval("auto-clicker-high-cps");
+    // High CPS skips the shared swing gate so the chosen rate is reached on a target too
+    if (ok && (highCps || atk::mayAttack(50))) { if (atk::moduleHit(game, snap, t)) clicks::record(0); }
     else if (!t) { game.leftClick(); clicks::record(0); }
   }
   // Reference AutoClicker: Interval = a fixed-rate click of the chosen button;
@@ -67,10 +73,18 @@ struct AutoClickerB : Behavior {
     bool rightClick = interval && m.enumVal("auto-clicker-click") == "Right";
     // Only if button held: click only while the user holds the mouse button down
     if (m.bval("auto-clicker-require-hold") && !client().mouseDown(rightClick ? 1 : 0)) return;
-    uint64_t now = nowMs();
+    bool high = m.bval("auto-clicker-high-cps");
+    uint64_t now = nowUs();
     if (interval) {
-      if ((float)(now - lastClickMs_) >= m.fval("auto-clicker-interval"))
+      uint64_t gapUs = (uint64_t)(std::max(0.f, m.fval("auto-clicker-interval")) * 1000.f);
+      if (gapUs == 0) { click(game, snap, rightClick); return; } // every frame
+      if (now < refNextUs_) return;
+      for (int n = 0; n < (high ? 32 : 1); n++) {
         click(game, snap, rightClick);
+        refNextUs_ += gapUs;
+        if (refNextUs_ > now) break;
+      }
+      if (refNextUs_ <= now) refNextUs_ = now + gapUs; // frame stall: skip the missed clicks
       return;
     }
     if (snap.self.usingItem) return;
@@ -79,17 +93,26 @@ struct AutoClickerB : Behavior {
         !(contains(snap.self.heldName, "sword") || contains(snap.self.heldName, "_axe"))) return;
     uint64_t t = game.crosshairEntity();
     if (t) {
-      if (t != ghostTarget_) { ghostTarget_ = t; ghostSeenMs_ = now; ghostReact_ = rollReact(m); }
-      if ((float)(now - ghostSeenMs_) < ghostReact_) return;
+      if (t != ghostTarget_) { ghostTarget_ = t; ghostSeenMs_ = nowMs(); ghostReact_ = rollReact(m); }
+      if ((float)(nowMs() - ghostSeenMs_) < ghostReact_) return;
     } else {
       ghostTarget_ = 0;
     }
-    if ((float)(now - lastClickMs_) >= clickGapMs_) {
+    if (now < refNextUs_) return;
+    // High CPS: a screen frame can be slower than the chosen rate (60 Hz), so
+    // several clicks go out in one frame until the click schedule catches up
+    for (int n = 0; n < (high ? 32 : 1); n++) {
       click(game, snap, false);
       rollGap(m);
+      refNextUs_ += (uint64_t)(std::max(0.5f, clickGapMs_) * 1000.f);
+      if (refNextUs_ > now) break;
     }
+    if (refNextUs_ <= now) refNextUs_ = now + 1u; // frame stall: skip the missed clicks
   }
-  void onEnable(Module& m) override { ghostTarget_ = 0; reactSetting_ = -1.f; rollGap(m); }
+  void onEnable(Module& m) override {
+    ghostTarget_ = 0; reactSetting_ = -1.f; rollGap(m);
+    uint64_t now = nowUs(); nextUs_ = now; refNextUs_ = now; lastClickMs_ = 0;
+  }
 
   void frame(Module& m, Game& game, const GameSnapshot& snap) override {
     if (!m.enabled.load()) { firstHit_ = false; return; }
@@ -120,41 +143,51 @@ struct AutoClickerB : Behavior {
     }
     if (now < nextUs_) return;
 
-    float cps = m.fval("auto-clicker-cps");
+    bool high = m.bval("auto-clicker-high-cps");
+    float maxCps = high ? 150.f : 25.f;
     std::string mode = m.enumVal("auto-clicker-mode");
-    if (mode == "Legit") cps = std::max(1.f, cps + (float)gauss(rng(), 0.0, 1.0) * 1.3f);
-    else if (mode == "Adaptive") cps = std::max(1.f, cps + std::min(6.f, (float)combat().comboHits * 1.4f));
-    else cps = std::max(1.f, cps + (float)gauss(rng(), 0.0, 1.0) * 0.6f); // the reference: every click re-samples the interval
-    // easy refill: inside the inventory (shift-click refills) click as fast as allowed
-    if (snap.onScreen && m.bval("auto-clicker-easy-refill")) cps = std::max(cps, 20.f);
-    if (m.bval("auto-clicker-butterfly")) { // alternating fast/slow drops
-      cps *= flip_ ? 1.18f : 0.84f;
-      flip_ = !flip_;
-    }
-    uint64_t interval = (uint64_t)(1000000.0 / std::max(1.f, cps));
+    // High CPS: a screen frame can be slower than the chosen rate (60 Hz), so
+    // several clicks go out in one frame until the click schedule catches up
+    for (int n = 0; n < (high ? 32 : 1); n++) {
+      if (n > 0 && now < nextUs_) break;
+      float cps = std::min(m.fval("auto-clicker-cps"), maxCps);
+      if (mode == "Legit") cps = std::max(1.f, cps + (float)gauss(rng(), 0.0, 1.0) * 1.3f);
+      else if (mode == "Adaptive") cps = std::max(1.f, cps + std::min(6.f, (float)combat().comboHits * 1.4f));
+      else cps = std::max(1.f, cps + (float)gauss(rng(), 0.0, 1.0) * 0.6f); // the reference: every click re-samples the interval
+      cps = std::min(cps, maxCps);
+      // easy refill: inside the inventory (shift-click refills) click as fast as allowed
+      if (snap.onScreen && m.bval("auto-clicker-easy-refill")) cps = std::max(cps, 20.f);
+      if (m.bval("auto-clicker-butterfly")) { // alternating fast/slow drops
+        cps *= flip_ ? 1.18f : 0.84f;
+        flip_ = !flip_;
+      }
+      uint64_t interval = (uint64_t)(1000000.0 / std::max(1.f, cps));
 
-    uint64_t t = game.crosshairEntity();
-    bool fakeSwing = false;
-    const EntityInfo* te = t ? byHandle(snap, t) : nullptr;
-    bool validTarget = te && targetMatch(*te, "Players") && isEnemyOf(snap, *te, false) &&
-                      distTo(snap, *te) <= reachLimit() + 0.3f;
-    // shared swing gate (one tick): another module just swung -> click next frame
-    if (t && validTarget && !atk::mayAttack(50)) return;
-    if (t && validTarget && hitSelectAllows(snap, t, &fakeSwing)) {
-      if (!atk::moduleHit(game, snap, t)) return;
-      clicks::record(0);
-      // block-hit: raise the shield right after the swing (1.8 style)
-      std::string bhm = m.enumVal("auto-clicker-block-hit-mode");
-      bool hasShield = contains(snap.self.offhand.itemName, "shield") || contains(snap.self.heldName, "shield");
-      if (bhm != "Disabled" && hasShield &&
-          (!m.bval("auto-clicker-block-require-hold") || client().mouseDown(1)) &&
-          (bhm == "Normal" || (te && te->hurtTime >= 8)))
-        game.useItem();
-    } else if (!snap.onScreen && (!(t && validTarget) || fakeSwing)) { // no real click swings behind a screen
-      game.leftClick(); // at air or a block, or a hit-select fake swing
-      clicks::record(0);
+      uint64_t t = game.crosshairEntity();
+      bool fakeSwing = false;
+      const EntityInfo* te = t ? byHandle(snap, t) : nullptr;
+      bool validTarget = te && targetMatch(*te, "Players") && isEnemyOf(snap, *te, false) &&
+                        distTo(snap, *te) <= reachLimit() + 0.3f;
+      // shared swing gate (one tick): another module just swung -> click next frame
+      // (High CPS skips the gate so the chosen rate is reached on a target too)
+      if (t && validTarget && !high && !atk::mayAttack(50)) break;
+      if (t && validTarget && hitSelectAllows(snap, t, &fakeSwing)) {
+        if (!atk::moduleHit(game, snap, t)) break;
+        clicks::record(0);
+        // block-hit: raise the shield right after the swing (1.8 style)
+        std::string bhm = m.enumVal("auto-clicker-block-hit-mode");
+        bool hasShield = contains(snap.self.offhand.itemName, "shield") || contains(snap.self.heldName, "shield");
+        if (bhm != "Disabled" && hasShield &&
+            (!m.bval("auto-clicker-block-require-hold") || client().mouseDown(1)) &&
+            (bhm == "Normal" || (te && te->hurtTime >= 8)))
+          game.useItem();
+      } else if (!snap.onScreen && (!(t && validTarget) || fakeSwing)) { // no real click swings behind a screen
+        game.leftClick(); // at air or a block, or a hit-select fake swing
+        clicks::record(0);
+      }
+      nextUs_ += interval;
     }
-    nextUs_ = now + interval;
+    if (nextUs_ <= now) nextUs_ = now; // frame stall: skip the missed clicks
   }
 };
 REGISTER_BEHAVIOR(AutoClickerB, "auto-clicker");
@@ -397,19 +430,23 @@ struct BacktrackB : Behavior {
     lagging_ = false;
     setFakeLagging(false);
   }
-  // real position box (ESP style) while backtrack is on; ghost box at the
-  // backtracked position while lagging (Reach: Show backtrack)
+  // real position box (ESP style): shown whenever "Show real position" is on,
+  // even with Backtrack off, like the other visual modules. Ghost box at the
+  // backtracked position only while Backtrack is on and lagging (Reach: Show backtrack)
   void draw2D(Module& m, const GameSnapshot& snap, DrawList& dl) override {
-    if (!m.enabled.load()) return;
-    float delay = latency_ >= 0.f ? latency_ : m.fval("backtrack-delay");
+    bool on = m.enabled.load();
     bool showReal = m.bval("backtrack-show-real-position");
+    float delay = latency_ >= 0.f ? latency_ : m.fval("backtrack-delay");
     Module* r = client().mm().byId("reach");
-    bool showReach = lagging_ && r && r->enabled.load() && r->bval("reach-show-backtrack");
+    bool showReach = on && lagging_ && r && r->enabled.load() && r->bval("reach-show-backtrack");
     if (!showReach && !showReal) return;
+    Module* ab = client().mm().byId("anti-bot");
+    bool hideBots = ab && ab->enabled.load() && ab->bval("anti-bot-ignore-for-visuals");
     for (auto& e : snap.entities) {
-      if (e.kind != EntKind::Player || !isEnemyOf(snap, e, true)) continue;
-      if (showReal) drawBox3D(dl, snap, entBox(e, 0.f), 0xFF00E5FFu, 1.5f);
-      if (showReach) {
+      if (e.kind != EntKind::Player || e.dead) continue;
+      if (showReal && !(hideBots && isBotMarked(e.handle)))
+        drawBox3D(dl, snap, entBox(e, 0.f), 0xFF00E5FFu, 1.5f);
+      if (showReach && isEnemyOf(snap, e, true)) {
         Vec3 p = backtrackedPos(e.handle, delay, e.pos);
         Box3 ghost{Vec3(p.x - e.size.x / 2, p.y, p.z - e.size.x / 2),
                    Vec3(p.x + e.size.x / 2, p.y + e.size.y, p.z + e.size.x / 2)};

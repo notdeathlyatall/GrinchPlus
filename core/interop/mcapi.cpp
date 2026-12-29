@@ -26,6 +26,7 @@ JC(Mfx); JC(Mei); JC(Lac); JC(Dif); JC(Eqs); JC(Ien); JC(Hol); // explosion dama
 JC(Dcg); JC(Dcs); // spear piercing attack
 JC(Rp); JC(Inp); JC(Ct); // freecam
 JC(Ds); // damage events
+JC(Mbi); // mouse button event (separate CPS mods)
 
 // JDK/library classes. FindClass returns a LOCAL ref: it dies when the JNI
 // frame that ran init returns, so runtime users (setGamma's Double, the netty
@@ -42,6 +43,7 @@ static jmethodID CT_Double = nullptr, M_Integer_intValue = nullptr, M_UUID_versi
 DECL_F(Mc, player); DECL_F(Mc, level); DECL_F(Mc, options); DECL_F(Mc, gameMode); DECL_F(Mc, screen);
 DECL_F(Mc, hitResult); DECL_F(Mc, crosshairPickEntity); DECL_F(Mc, window); DECL_F(Mc, gui); DECL_F(Mc, singleplayerServer);
 DECL_F(Mc, gameRenderer); DECL_F(Mc, rightClickDelay); DECL_F(Mc, cameraEntity); DECL_F(Mc, mouseHandler); DECL_F(Mc, deltaTracker);
+DECL_F(Mc, overlay);
 DECL_F(Ent, xRot); DECL_F(Ent, yRot); DECL_F(Ent, xRotO); DECL_F(Ent, yRotO); DECL_F(Ent, xo); DECL_F(Ent, yo); DECL_F(Ent, zo);
 DECL_F(Ent, xOld); DECL_F(Ent, yOld); DECL_F(Ent, zOld); DECL_F(Ent, onGround); DECL_F(Ent, tickCount); DECL_F(Ent, deltaMovement);
 DECL_F(Ent, uuid); DECL_F(Ent, type); DECL_F(Ent, position); DECL_F(Ent, fallDistance); DECL_F(Ent, id); DECL_F(Ent, level);
@@ -122,8 +124,8 @@ DECL_M(Tm, getColor);
 DECL_M(Ehr, getEntity);
 DECL_M(Cmp, getString);
 DECL_M(Cf, getColor);
-DECL_M(Mh, releaseMouse); DECL_M(Mh, grabMouse);
-DECL_M(Win, getScreenWidth); DECL_M(Win, getScreenHeight);
+DECL_M(Mh, releaseMouse); DECL_M(Mh, grabMouse); DECL_M(Mh, onMouseButton); DECL_M(Mh, isMouseGrabbed);
+DECL_M(Win, getScreenWidth); DECL_M(Win, getScreenHeight); DECL_M(Win, getHandle);
 DECL_M(Dt, getGameTimeDeltaTicks); DECL_M(Dt, getGameTimeDeltaPartialTick);
 DECL_M(Plst, getPlayer);
 DECL_M(Scl, getConnections);
@@ -166,7 +168,7 @@ static jmethodID M_Iterable_iterator = nullptr, M_Iterator_hasNext = nullptr, M_
 static jmethodID M_GameProfile_getName = nullptr, M_Netty_setAutoRead = nullptr;
 static jmethodID M_Netty_channel_config = nullptr;
 static jmethodID M_List_get = nullptr, M_List_size = nullptr;
-static jmethodID CT_Bp = nullptr, CT_Bhr = nullptr, CT_Ehr = nullptr, CT_V3 = nullptr;
+static jmethodID CT_Bp = nullptr, CT_Bhr = nullptr, CT_Ehr = nullptr, CT_V3 = nullptr, CT_Mbi = nullptr;
 static jmethodID CT_Rp = nullptr, CT_Inp = nullptr, SM_Bhr_miss = nullptr;
 
 static jobject G_mc = nullptr;
@@ -246,6 +248,7 @@ bool init() {
     {&C_Eqs, M::Eqs::kClass}, {&C_Ien, M::Ien::kClass}, {&C_Hol, M::Hol::kClass},
     {&C_Dcg, M::Dcg::kClass}, {&C_Dcs, M::Dcs::kClass},
     {&C_Rp, M::Rp::kClass}, {&C_Inp, M::Inp::kClass}, {&C_Ds, M::Ds::kClass},
+    {&C_Mbi, M::Mbi::kClass},
   };
   for (auto& n : needs) {
     *n.out = load(n.named);
@@ -296,6 +299,7 @@ bool init() {
   BIND_F(Mc, player); BIND_F(Mc, level); BIND_F(Mc, options); BIND_F(Mc, gameMode); BIND_F(Mc, screen);
   BIND_F(Mc, hitResult); BIND_F(Mc, crosshairPickEntity); BIND_F(Mc, window); BIND_F(Mc, gui); BIND_F(Mc, singleplayerServer);
   BIND_F(Mc, gameRenderer); BIND_F(Mc, rightClickDelay); BIND_F(Mc, cameraEntity); BIND_F(Mc, mouseHandler); BIND_F(Mc, deltaTracker);
+  BIND_F(Mc, overlay);
   BIND_F(Ent, xRot); BIND_F(Ent, yRot); BIND_F(Ent, xRotO); BIND_F(Ent, yRotO); BIND_F(Ent, xo); BIND_F(Ent, yo); BIND_F(Ent, zo);
   BIND_F(Ent, xOld); BIND_F(Ent, yOld); BIND_F(Ent, zOld); BIND_F(Ent, onGround); BIND_F(Ent, tickCount); BIND_F(Ent, deltaMovement);
   BIND_F(Ent, uuid); BIND_F(Ent, type); BIND_F(Ent, position); BIND_F(Ent, fallDistance); BIND_F(Ent, id); BIND_F(Ent, level);
@@ -380,8 +384,8 @@ bool init() {
   BIND_M(Ehr, getEntity);
   BIND_M(Cmp, getString);
   BIND_M(Cf, getColor);
-  BIND_M(Mh, releaseMouse); BIND_M(Mh, grabMouse);
-  BIND_M(Win, getScreenWidth); BIND_M(Win, getScreenHeight);
+  BIND_M(Mh, releaseMouse); BIND_M(Mh, grabMouse); BIND_M(Mh, onMouseButton); BIND_M(Mh, isMouseGrabbed);
+  BIND_M(Win, getScreenWidth); BIND_M(Win, getScreenHeight); BIND_M(Win, getHandle);
   BIND_M(Dt, getGameTimeDeltaTicks); BIND_M(Dt, getGameTimeDeltaPartialTick);
   BIND_M(Plst, getPlayer);
   BIND_M(Scl, getConnections);
@@ -457,6 +461,7 @@ bool init() {
   CT_V3 = mth(C_V3, "<init>", M::V3C::cd_ctor);
   CT_Rp = mth(C_Rp, "<init>", M::Rp::cd_ctor);
   CT_Inp = mth(C_Inp, "<init>", M::Inp::cd_ctor);
+  CT_Mbi = mth(C_Mbi, "<init>", M::Mbi::cd_ctor);
   SM_Bhr_miss = e->GetStaticMethodID(C_Bhr, M::Bhr::m_miss, M::Bhr::md_miss);
   clearEx();
   if (!SF_Atr_entityRange || !SF_Atr_blockRange || !SF_Atr_attackSpeed || !SF_Reg_ITEM || !SF_Reg_ENTITY_TYPE || !SF_Reg_BLOCK ||
@@ -464,7 +469,7 @@ bool init() {
       !SF_Ck_QUICK_MOVE || !SF_Ck_SWAP || !SF_Ck_PICKUP || !SF_Ck_THROW || !SF_Ih_MAIN || !SF_Ih_OFF ||
       !SF_Gpr_FAST || !SF_Gpr_FANCY || !SF_Props_CHARGES || !C_Integer || !M_Integer_intValue ||
       !C_Double || !CT_Double ||
-      !CT_Bp || !CT_Bhr || !CT_Ehr || !CT_V3 || !CT_Rp || !CT_Inp || !SM_Bhr_miss) {
+      !CT_Bp || !CT_Bhr || !CT_Ehr || !CT_V3 || !CT_Rp || !CT_Inp || !CT_Mbi || !SM_Bhr_miss) {
     dlogf("static/ctor lookup failed"); return false;
   }
 
@@ -1398,6 +1403,48 @@ jobject InternalGame::missHit() {
   }
   return missHit_;
 }
+// The game's own mouse-button handler, pressed and released once: separate CPS
+// mods see a real click, and the key press it queues is cleared again so the
+// game does not swing a second time for the same click.
+static void mouseButtonEvent(bool left) {
+  JNIEnv* e = jvm::env;
+  jobject m = mc::mc(), pl = mc::player();
+  if (!m || !pl) return;
+  jobject screen = e->GetObjectField(m, F::F_Mc_screen);
+  if (screen) { e->DeleteLocalRef(screen); return; }
+  jobject overlay = e->GetObjectField(m, F::F_Mc_overlay);
+  if (overlay) { e->DeleteLocalRef(overlay); return; }
+  jobject mh = e->GetObjectField(m, F::F_Mc_mouseHandler);
+  jobject win = mc::window();
+  jobject info = nullptr, key = nullptr;
+  do {
+    if (!mh || !win) break;
+    if (!e->CallBooleanMethod(mh, F::M_Mh_isMouseGrabbed)) { if (e->ExceptionCheck()) e->ExceptionClear(); break; }
+    jlong handle = e->CallLongMethod(win, F::M_Win_getHandle);
+    if (e->ExceptionCheck()) { e->ExceptionClear(); break; }
+    jint button = left ? 0 : 1;
+    info = e->NewObject(F::C_Mbi, F::CT_Mbi, button, (jint)0);
+    if (!info || e->ExceptionCheck()) { if (e->ExceptionCheck()) e->ExceptionClear(); break; }
+    jobject opt = mc::options();
+    key = opt ? e->GetObjectField(opt, left ? F::F_Opt_keyAttack : F::F_Opt_keyUse) : nullptr;
+    if (e->ExceptionCheck()) { e->ExceptionClear(); key = nullptr; }
+    // the user may be holding this button: remember the real pressed state
+    jboolean wasDown = key ? e->CallBooleanMethod(key, F::M_Key_isDown) : JNI_FALSE;
+    if (e->ExceptionCheck()) { e->ExceptionClear(); wasDown = JNI_FALSE; }
+    e->CallVoidMethod(mh, F::M_Mh_onMouseButton, handle, info, (jint)1);
+    e->CallVoidMethod(mh, F::M_Mh_onMouseButton, handle, info, (jint)0);
+    if (e->ExceptionCheck()) { e->ExceptionClear(); break; }
+    if (key) {
+      e->CallBooleanMethod(key, F::M_Key_consumeClick); // drop the queued press
+      if (wasDown) e->CallVoidMethod(key, F::M_Key_setDown, (jboolean)JNI_TRUE); // keep a held button held
+      if (e->ExceptionCheck()) e->ExceptionClear();
+    }
+  } while (false);
+  if (key) e->DeleteLocalRef(key);
+  if (info) e->DeleteLocalRef(info);
+  if (win) e->DeleteLocalRef(win);
+  if (mh) e->DeleteLocalRef(mh);
+}
 // Minecraft.handleKeybinds: no clicks behind a screen or while using an item
 bool InternalGame::canClick() {
   JNIEnv* e = jvm::env;
@@ -1423,6 +1470,7 @@ void InternalGame::gameClick(bool left, jobject aim) {
     if (e->ExceptionCheck()) e->ExceptionClear();
   }
   if (aim) e->SetObjectField(m, F::F_Mc_hitResult, crosshair);
+  if (!fcCam_) mouseButtonEvent(left);
 }
 void InternalGame::attack(uint64_t handle) {
   JNIEnv* e = jvm::env;

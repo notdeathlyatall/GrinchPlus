@@ -16,6 +16,7 @@ void register_builtin_modules(ModuleManager& mm) {
   Setting::Enum("auto-clicker-block-hit-mode","Block hit mode",{"Disabled","Normal","Adaptive"}, 0, "Mode to use for block hitting, smart will time your blocks to ensure the best combo"),
   Setting::Bool("auto-clicker-block-require-hold","Block require hold",true, "Require the right mouse button to be held to block hit"),
   Setting::Bool("auto-clicker-require-hold","Only if button held",false, "Only clicks while you hold the mouse button down"),
+  Setting::Bool("auto-clicker-high-cps","High CPS (150)",false, "Let the CPS, Min CPS and Max CPS sliders go up to 150 and click that fast"),
   Setting::Float("auto-clicker-cps","CPS",17.9f, 1.0f, 25.0f, 0.1f, 1, "Amount of clicks per second the auto clicker will aim to click at")
   }));
   mm.add(Module("shield-breaker-2", "Shield Breaker 2", "When a hit lands on a raised shield, attribute swaps to your axe and back: your weapon's damage, the axe's shield break", Category::Combat, Behavior::create("shield-breaker-2"), {
@@ -60,7 +61,7 @@ void register_builtin_modules(ModuleManager& mm) {
   Setting::Bool("backtrack-require-click","Require click",false, "Only lag while clicking"),
   Setting::Float("backtrack-delay","Delay",10.0f, 10.0f, 250.0f, 1.0f, 0, "Delay in milliseconds to lag"),
   Setting::Float("backtrack-min-range","Min range",0.0f, 0.0f, 6.0f, 0.01f, 2, "Minimum range to lag in"),
-  Setting::Bool("backtrack-show-real-position","Show real position",false, "Draw a box at the player's real position while backtracking")
+  Setting::Bool("backtrack-show-real-position","Show real position",false, "Draw a box at every player's real position (shows even when Backtrack is off)")
   }));
   mm.add(Module("sprint-reset", "Sprint Reset", "", Category::Combat, Behavior::create("sprint-reset"), {
   Setting::Enum("sprint-reset-mode","Mode",{"W-Tap","S-Tap","Sneak","No stop"}, 0, "Method of resetting sprint"),

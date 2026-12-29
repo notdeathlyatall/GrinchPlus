@@ -43,6 +43,8 @@ final class Names {
     static final String fd_cameraEntity = "Lnet/minecraft/class_1297;";
     static final String f_mouseHandler = "field_1729";
     static final String fd_mouseHandler = "Lnet/minecraft/class_312;";
+    static final String f_overlay = "field_18175";
+    static final String fd_overlay = "Lnet/minecraft/class_4071;";
     static final String f_deltaTracker = "field_52750";
     static final String fd_deltaTracker = "Lnet/minecraft/class_9779$class_9781;";
     static final String f_fps = "field_1738";
@@ -1131,12 +1133,23 @@ final class Names {
     static final String md_ypos = "()D";
     static final String m_isMouseGrabbed = "method_1613";
     static final String md_isMouseGrabbed = "()Z";
+    static final String m_onMouseButton = "method_1601";
+    static final String md_onMouseButton = "(JLnet/minecraft/class_11910;I)V";
+  }
+
+  // net.minecraft.client.input.MouseButtonInfo (1.21.11)
+  static final class Mbi {
+    private Mbi() {}
+    static final String kClass = "net.minecraft.class_11910";
+    static final String cd_ctor = "(II)V";
   }
 
   // net.minecraft.client.DeltaTracker
   static final class Win {
     private Win() {}
     static final String kClass = "net.minecraft.class_1041";
+    static final String m_getHandle = "method_4490";
+    static final String md_getHandle = "()J";
     static final String m_getWidth = "method_4489";
     static final String md_getWidth = "()I";
     static final String m_getHeight = "method_4506";

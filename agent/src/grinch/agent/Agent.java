@@ -594,6 +594,36 @@ final class Agent {
       call(m, Names.Mc.m_startUseItem, Names.Mc.md_startUseItem);
     }
     if (aim != null) sf(m, Names.Mc.f_hitResult, crosshair);
+    mouseButtonEvent(m, pl, left ? 0 : 1);
+  }
+
+  // The game's own mouse-button handler, pressed and released once: separate CPS
+  // mods see a real click, and the key press it queues is cleared again so the
+  // game does not swing a second time for the same click.
+  private static void mouseButtonEvent(Object m, Object pl, int button) {
+    try {
+      if (m == null || pl == null || g_fcCam != null) return;
+      if (gf(m, Names.Mc.f_screen) != null || gf(m, Names.Mc.f_overlay) != null) return;
+      Object mh = gf(m, Names.Mc.f_mouseHandler);
+      Object win = call(m, Names.Mc.m_getWindow, Names.Mc.md_getWindow);
+      Object opt = options();
+      if (mh == null || win == null || opt == null) return;
+      if (!callB(mh, Names.Mh.m_isMouseGrabbed, Names.Mh.md_isMouseGrabbed)) return;
+      Object h = call(win, Names.Win.m_getHandle, Names.Win.md_getHandle);
+      if (!(h instanceof Number)) return;
+      long handle = ((Number) h).longValue();
+      Object info = newInst(Names.Mbi.kClass, Names.Mbi.cd_ctor, Integer.valueOf(button), Integer.valueOf(0));
+      if (info == null) return;
+      Object key = gf(opt, button == 0 ? Names.Opt.f_keyAttack : Names.Opt.f_keyUse);
+      // the user may be holding this button: remember the real pressed state
+      boolean wasDown = key != null && callB(key, Names.Key.m_isDown, Names.Key.md_isDown);
+      call(mh, Names.Mh.m_onMouseButton, Names.Mh.md_onMouseButton, Long.valueOf(handle), info, Integer.valueOf(1));
+      call(mh, Names.Mh.m_onMouseButton, Names.Mh.md_onMouseButton, Long.valueOf(handle), info, Integer.valueOf(0));
+      if (key != null) {
+        callB(key, Names.Key.m_consumeClick, Names.Key.md_consumeClick); // drop the queued press
+        if (wasDown) call(key, Names.Key.m_setDown, Names.Key.md_setDown, Boolean.TRUE); // keep a held button held
+      }
+    } catch (Throwable t) { /* never break a click because of the counter event */ }
   }
 
   // a left click on ent, wherever the crosshair is
