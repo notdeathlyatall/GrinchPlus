@@ -68,26 +68,27 @@ public:
   std::unique_ptr<Behavior> behavior;
   int bindKey = 0; // module hotkey (from Friends/Macros style settings; 0 = none)
   bool favorite = false;
+  bool cosmetic = false; // safe to use without a loaded world (for example the HUD)
   // HUD elements (bh::hudbox): where the user dragged it (-1 = its default place), shown while
   // playing or only in the layout editor, and where and how big it was last drawn
   float hudX = -1.f, hudY = -1.f;
   bool hudPinned = true;
   float hudDrawX = 0.f, hudDrawY = 0.f, hudW = 0.f, hudH = 0.f;
 
-  Module(std::string id_, std::string name_, std::string desc_, Category cat, std::unique_ptr<Behavior> b, std::vector<Setting> sets)
-      : id(std::move(id_)), name(std::move(name_)), desc(std::move(desc_)), category(cat), behavior(std::move(b)), settings(std::move(sets)) {}
+  Module(std::string id_, std::string name_, std::string desc_, Category cat, std::unique_ptr<Behavior> b, std::vector<Setting> sets, bool cosmetic_ = false)
+      : id(std::move(id_)), name(std::move(name_)), desc(std::move(desc_)), category(cat), behavior(std::move(b)), settings(std::move(sets)), cosmetic(cosmetic_) {}
 
   // std::atomic deletes the implicit move; declared so modules can be registered by value.
   Module(Module&& o) noexcept
       : id(std::move(o.id)), name(std::move(o.name)), desc(std::move(o.desc)), category(o.category),
         enabled(o.enabled.load()), settings(std::move(o.settings)), behavior(std::move(o.behavior)),
-        bindKey(o.bindKey), favorite(o.favorite), hudX(o.hudX), hudY(o.hudY), hudPinned(o.hudPinned),
+        bindKey(o.bindKey), favorite(o.favorite), cosmetic(o.cosmetic), hudX(o.hudX), hudY(o.hudY), hudPinned(o.hudPinned),
         visibleIf(std::move(o.visibleIf)) {}
   Module& operator=(Module&& o) noexcept {
     if (this != &o) {
       id = std::move(o.id); name = std::move(o.name); desc = std::move(o.desc); category = o.category;
       enabled = o.enabled.load(); settings = std::move(o.settings); behavior = std::move(o.behavior);
-      bindKey = o.bindKey; favorite = o.favorite; hudX = o.hudX; hudY = o.hudY; hudPinned = o.hudPinned;
+      bindKey = o.bindKey; favorite = o.favorite; cosmetic = o.cosmetic; hudX = o.hudX; hudY = o.hudY; hudPinned = o.hudPinned;
       visibleIf = std::move(o.visibleIf);
     }
     return *this;

@@ -527,19 +527,22 @@ std::optional<RefinedArea> refineAges(std::vector<Observation> input, const std:
 }
 std::optional<Chunk> unobservedGuide(Chunk center, Chunk observer, const std::unordered_set<uint64_t>& visited) {
   if (!validChunk(center) || !validChunk(observer)) return std::nullopt;
-  int prefix[22][22]{};
+  bool missing[21][21] = {};
+  int total = 0;
   for (int x = 0; x < 21; ++x) for (int z = 0; z < 21; ++z) {
-    int missing = visited.count(key({center.x - 10 + x, center.z - 10 + z})) ? 0 : 1;
-    prefix[x + 1][z + 1] = prefix[x][z + 1] + prefix[x + 1][z] - prefix[x][z] + missing;
+    missing[x][z] = visited.count(key({center.x - 10 + x, center.z - 10 + z})) == 0;
+    if (missing[x][z]) ++total;
   }
-  if (prefix[21][21] < 6) return std::nullopt;
+  if (total < 6) return std::nullopt;
   double best = -1; std::optional<Chunk> result;
   for (int x = 0; x < 21; ++x) for (int z = 0; z < 21; ++z) {
-    int x0 = std::max(0, x - 6), x1 = std::min(21, x + 7), z0 = std::max(0, z - 6), z1 = std::min(21, z + 7);
-    int missing = prefix[x1][z1] - prefix[x0][z1] - prefix[x1][z0] + prefix[x0][z0];
+    int count = 0;
+    for (int dx = std::max(0, x - 6); dx <= std::min(20, x + 6); ++dx)
+      for (int dz = std::max(0, z - 6); dz <= std::min(20, z + 6); ++dz)
+        if (missing[dx][dz]) ++count;
     Chunk at{center.x - 10 + x, center.z - 10 + z};
-    double score = missing / (1.0 + std::max(std::abs(at.x - observer.x), std::abs(at.z - observer.z)) / 8.0);
-    if (missing && score > best) { best = score; result = at; }
+    double score = count / (1.0 + std::max(std::abs(at.x - observer.x), std::abs(at.z - observer.z)) / 8.0);
+    if (count && score > best) { best = score; result = at; }
   }
   return result;
 }

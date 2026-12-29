@@ -149,6 +149,10 @@ bool Client::handleMouseButton(int button, bool down) {
 // ---------------------------------------------------------------- module control
 void Client::setModuleEnabled(Module* m, bool on) {
   if (!m || m->enabled.load() == on) return;
+  if (on && !worldModulesAvailable_ && !m->cosmetic) {
+    notify(m->name + " needs a loaded world", theme::ORANGE, 2.f);
+    return;
+  }
   if (inited && std::this_thread::get_id() != renderThreadId) {
     // called from the menu thread -> run on the render thread so behaviors see valid JNI state
     std::string id = m->id;
@@ -168,7 +172,7 @@ void Client::notify(const std::string& text, uint32_t color, float life) {
 }
 
 // ---------------------------------------------------------------- frame pipeline
-void Client::frame(DrawList& dl, int /*displayWidth*/, int /*displayHeight*/) {
+void Client::frame(DrawList& dl, int displayWidth, int displayHeight) {
   if (!inited) return;
 
   // fps (EMA over frame intervals)
@@ -181,10 +185,19 @@ void Client::frame(DrawList& dl, int /*displayWidth*/, int /*displayHeight*/) {
   fps = (int)(fpsEma + 0.5);
   frameCount++;
 
-  // snapshot (mode-provided builder)
-  snap_.time = nowMs();
-  snap_.fps = fps;
-  if (snapProvider) snapProvider(snap_);
+  // snapshot (mode-provided builder). Without a world only cosmetic modules run,
+  // so the provider is never called and no game state is read.
+  if (worldModulesAvailable_) {
+    snap_.time = nowMs();
+    snap_.fps = fps;
+    if (snapProvider) snapProvider(snap_);
+  } else {
+    snap_ = {};
+    snap_.time = nowMs();
+    snap_.fps = fps;
+    snap_.windowW = displayWidth;
+    snap_.windowH = displayHeight;
+  }
 
   // menu open/close transitions
   bool menu = menuOpen.load();
@@ -208,30 +221,36 @@ void Client::frame(DrawList& dl, int /*displayWidth*/, int /*displayHeight*/) {
   {
     std::lock_guard<std::recursive_mutex> lk(mm_.mtx);
 
-    game_->updateJump(nowMs(), keyDown(keys::K_SPACE));
+    if (worldModulesAvailable_) {
+      game_->updateJump(nowMs(), keyDown(keys::K_SPACE));
 
-    // managers (see modules/managers.h): shared target/attacker bookkeeping and
-    // lapsed hotbar-hold reverts run before the behaviors that consult them.
-    if (manualClick_.exchange(false)) // a manual hit on whatever the crosshair holds
-      if (uint64_t h = game_->crosshairEntity()) bh::registerAttack(h);
-    bh::tgt::beginFrame(snap_);
-    bh::atk::trackShields(snap_);
-    bh::pops::track(snap_);
-    bh::invq::housekeep(*game_, snap_);
+      // managers (see modules/managers.h): shared target/attacker bookkeeping and
+      // lapsed hotbar-hold reverts run before the behaviors that consult them.
+      if (manualClick_.exchange(false)) // a manual hit on whatever the crosshair holds
+        if (uint64_t h = game_->crosshairEntity()) bh::registerAttack(h);
+      bh::tgt::beginFrame(snap_);
+      bh::atk::trackShields(snap_);
+      bh::pops::track(snap_);
+      bh::invq::housekeep(*game_, snap_);
 
-    // frame pass: every frame, all modules (behaviors gate on m.enabled themselves)
-    // (each call is tagged with its module so the hotbar manager knows who asks)
-    for (auto& m : mm_.modules)
-      if (m->behavior) { bh::invq::setActiveModule(m.get()); m->behavior->frame(*m, *game_, snap_); }
-
-    // tick pass: ~20 Hz, enabled modules only
-    if (now - lastTickUs >= 50000ull) {
-      lastTickUs = now;
-      bh::clickq::tick(*game_, snap_); // queued inventory clicks (reference PacketQueue)
+      // frame pass: every frame, all modules (behaviors gate on m.enabled themselves)
+      // (each call is tagged with its module so the hotbar manager knows who asks)
       for (auto& m : mm_.modules)
-        if (m->behavior && m->enabled.load()) { bh::invq::setActiveModule(m.get()); m->behavior->tick(*m, *game_, snap_); }
+        if (m->behavior) { bh::invq::setActiveModule(m.get()); m->behavior->frame(*m, *game_, snap_); }
+
+      // tick pass: ~20 Hz, enabled modules only
+      if (now - lastTickUs >= 50000ull) {
+        lastTickUs = now;
+        bh::clickq::tick(*game_, snap_); // queued inventory clicks (reference PacketQueue)
+        for (auto& m : mm_.modules)
+          if (m->behavior && m->enabled.load()) { bh::invq::setActiveModule(m.get()); m->behavior->tick(*m, *game_, snap_); }
+      }
+      bh::invq::setActiveModule(nullptr);
+
+      // rotation manager: the single setRotation of the frame when any module
+      // submitted a desired rotation (highest priority, last submission wins ties)
+      bh::rot::apply(*game_, snap_);
     }
-    bh::invq::setActiveModule(nullptr);
 
     for (auto& m : mm_.modules)
       if (m->behavior) m->behavior->draw2D(*m, snap_, dl);
@@ -240,10 +259,6 @@ void Client::frame(DrawList& dl, int /*displayWidth*/, int /*displayHeight*/) {
     bool hudOn = hud && hud->enabled.load();
     if (!hudOn || hud->bval("hud-notifications"))
       bh::drawNotifications(snap_, dl, hudOn ? hud->fval("hud-scale") : 1.f);
-
-    // rotation manager: the single setRotation of the frame when any module
-    // submitted a desired rotation (highest priority, last submission wins ties)
-    bh::rot::apply(*game_, snap_);
   }
 }
 

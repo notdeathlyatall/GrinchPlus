@@ -120,7 +120,7 @@ void register_builtin_modules(ModuleManager& mm) {
   Setting::Bool("hud-hide-utility","Hide utility",false, "Hide utility modules from the module list"),
   Setting::Float("hud-scale","Scale",1.07f, 0.75f, 1.25f, 0.05f, 2, "Scale of the module list HUD"),
   Setting::Float("hud-module-scale","Module scale",0.89f, 0.75f, 1.25f, 0.05f, 2, "Scale of the module list HUD")
-  }));
+  }, true));
   mm.add(Module("heart-indicators-math", "Heart Indicators Math", "Works out each player's health itself from their gear and every hit, fire tick and fall they take, not from the game's health value", Category::Visual, Behavior::create("heart-indicators-math"), {
   Setting::Float("heart-indicators-math-regen","Natural Regen",0.25f, 0.0f, 2.0f, 0.05f, 2, "Health per second added back for natural healing. The game does not show an enemy's hunger, so this is an estimate: 0.25 is a player with a full hunger bar and no saturation."),
   Setting::Float("heart-indicators-math-unknown-hit","Unknown Hit",3.0f, 0.0f, 20.0f, 0.5f, 1, "Raw damage assumed for a source with no formula, such as a mob's hit."),
