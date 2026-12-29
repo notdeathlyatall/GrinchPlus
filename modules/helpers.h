@@ -58,6 +58,13 @@ float backtrackDelay();
 bool fakeLagging();
 void setFakeLagging(bool on);
 
+// CPS counter: record clicks (manual + from modules) and read clicks in the last second.
+namespace clicks {
+void record(int button); // 0 = left, 1 = right
+int leftCps();
+int rightCps();
+}
+
 // Reach live values (from the reach module settings).
 float reachHitboxExpand();   // reach-hitboxes while reach is enabled
 float reachLimit();          // effective max interaction range

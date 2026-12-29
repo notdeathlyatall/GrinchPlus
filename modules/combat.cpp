@@ -51,23 +51,26 @@ struct AutoClickerB : Behavior {
   }
   void click(Game& game, const GameSnapshot& snap, bool right) {
     lastClickMs_ = nowMs();
-    if (right) { game.useItem(); return; }
+    if (right) { game.useItem(); clicks::record(1); return; }
     uint64_t t = game.crosshairEntity();
     const EntityInfo* te = t ? byHandle(snap, t) : nullptr;
     bool ok = te && !te->dead && (te->kind != EntKind::Player || isEnemyOf(snap, *te, false)) &&
               distTo(snap, *te) <= reachLimit() + 0.3f;
-    if (ok && atk::mayAttack(50)) atk::moduleHit(game, snap, t);
-    else if (!t) game.leftClick();
+    if (ok && atk::mayAttack(50)) { if (atk::moduleHit(game, snap, t)) clicks::record(0); }
+    else if (!t) { game.leftClick(); clicks::record(0); }
   }
   // Reference AutoClicker: Interval = a fixed-rate click of the chosen button;
   // Ghost = humanized left clicks (CPS range + per-target reaction delay) that
   // run on their own, without holding the mouse.
   void referenceFrame(Module& m, Game& game, const GameSnapshot& snap, bool interval) {
     if (snap.onScreen) return;
+    bool rightClick = interval && m.enumVal("auto-clicker-click") == "Right";
+    // Only if button held: click only while the user holds the mouse button down
+    if (m.bval("auto-clicker-require-hold") && !client().mouseDown(rightClick ? 1 : 0)) return;
     uint64_t now = nowMs();
     if (interval) {
       if ((float)(now - lastClickMs_) >= m.fval("auto-clicker-interval"))
-        click(game, snap, m.enumVal("auto-clicker-click") == "Right");
+        click(game, snap, rightClick);
       return;
     }
     if (snap.self.usingItem) return;
@@ -139,6 +142,7 @@ struct AutoClickerB : Behavior {
     if (t && validTarget && !atk::mayAttack(50)) return;
     if (t && validTarget && hitSelectAllows(snap, t, &fakeSwing)) {
       if (!atk::moduleHit(game, snap, t)) return;
+      clicks::record(0);
       // block-hit: raise the shield right after the swing (1.8 style)
       std::string bhm = m.enumVal("auto-clicker-block-hit-mode");
       bool hasShield = contains(snap.self.offhand.itemName, "shield") || contains(snap.self.heldName, "shield");
@@ -148,6 +152,7 @@ struct AutoClickerB : Behavior {
         game.useItem();
     } else if (!snap.onScreen && (!(t && validTarget) || fakeSwing)) { // no real click swings behind a screen
       game.leftClick(); // at air or a block, or a hit-select fake swing
+      clicks::record(0);
     }
     nextUs_ = now + interval;
   }
@@ -392,19 +397,24 @@ struct BacktrackB : Behavior {
     lagging_ = false;
     setFakeLagging(false);
   }
-  // ghost box at the backtracked position while lagging
+  // real position box (ESP style) while backtrack is on; ghost box at the
+  // backtracked position while lagging (Reach: Show backtrack)
   void draw2D(Module& m, const GameSnapshot& snap, DrawList& dl) override {
-    if (!m.enabled.load() || !lagging_) return;
+    if (!m.enabled.load()) return;
     float delay = latency_ >= 0.f ? latency_ : m.fval("backtrack-delay");
+    bool showReal = m.bval("backtrack-show-real-position");
     Module* r = client().mm().byId("reach");
-    bool showReach = r && r->enabled.load() && r->bval("reach-show-backtrack");
-    if (!showReach) return;
+    bool showReach = lagging_ && r && r->enabled.load() && r->bval("reach-show-backtrack");
+    if (!showReach && !showReal) return;
     for (auto& e : snap.entities) {
       if (e.kind != EntKind::Player || !isEnemyOf(snap, e, true)) continue;
-      Vec3 p = backtrackedPos(e.handle, delay, e.pos);
-      Box3 ghost{Vec3(p.x - e.size.x / 2, p.y, p.z - e.size.x / 2),
-                 Vec3(p.x + e.size.x / 2, p.y + e.size.y, p.z + e.size.x / 2)};
-      drawBox3D(dl, snap, ghost, 0x669510ACu, 1.f);
+      if (showReal) drawBox3D(dl, snap, entBox(e, 0.f), 0xFF00E5FFu, 1.5f);
+      if (showReach) {
+        Vec3 p = backtrackedPos(e.handle, delay, e.pos);
+        Box3 ghost{Vec3(p.x - e.size.x / 2, p.y, p.z - e.size.x / 2),
+                   Vec3(p.x + e.size.x / 2, p.y + e.size.y, p.z + e.size.x / 2)};
+        drawBox3D(dl, snap, ghost, 0x669510ACu, 1.f);
+      }
     }
   }
 };

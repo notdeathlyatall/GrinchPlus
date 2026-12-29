@@ -744,6 +744,7 @@ struct RightClickerB : Behavior {
     }
     if (now < nextMs_) return;
     game.useItem();
+    clicks::record(1);
     // the reference: the click interval is re-sampled from a random CPS on every click
     double cps = rng().range(12.0, 16.0);
     nextMs_ = now + (uint64_t)(1000.0 / cps);

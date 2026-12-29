@@ -15,6 +15,7 @@ void register_builtin_modules(ModuleManager& mm) {
   Setting::Bool("auto-clicker-delay-first-hit","Delay first hit",false, "Commonly known as 'hit selecting', this waits for you to get hit before starting to auto click"),
   Setting::Enum("auto-clicker-block-hit-mode","Block hit mode",{"Disabled","Normal","Adaptive"}, 0, "Mode to use for block hitting, smart will time your blocks to ensure the best combo"),
   Setting::Bool("auto-clicker-block-require-hold","Block require hold",true, "Require the right mouse button to be held to block hit"),
+  Setting::Bool("auto-clicker-require-hold","Only if button held",false, "Only clicks while you hold the mouse button down"),
   Setting::Float("auto-clicker-cps","CPS",17.9f, 1.0f, 25.0f, 0.1f, 1, "Amount of clicks per second the auto clicker will aim to click at")
   }));
   mm.add(Module("shield-breaker-2", "Shield Breaker 2", "When a hit lands on a raised shield, attribute swaps to your axe and back: your weapon's damage, the axe's shield break", Category::Combat, Behavior::create("shield-breaker-2"), {
@@ -58,7 +59,8 @@ void register_builtin_modules(ModuleManager& mm) {
   Setting::Bool("backtrack-weapons-only","Weapon Only",false, "Only lag while holding a weapon"),
   Setting::Bool("backtrack-require-click","Require click",false, "Only lag while clicking"),
   Setting::Float("backtrack-delay","Delay",10.0f, 10.0f, 250.0f, 1.0f, 0, "Delay in milliseconds to lag"),
-  Setting::Float("backtrack-min-range","Min range",0.0f, 0.0f, 6.0f, 0.01f, 2, "Minimum range to lag in")
+  Setting::Float("backtrack-min-range","Min range",0.0f, 0.0f, 6.0f, 0.01f, 2, "Minimum range to lag in"),
+  Setting::Bool("backtrack-show-real-position","Show real position",false, "Draw a box at the player's real position while backtracking")
   }));
   mm.add(Module("sprint-reset", "Sprint Reset", "", Category::Combat, Behavior::create("sprint-reset"), {
   Setting::Enum("sprint-reset-mode","Mode",{"W-Tap","S-Tap","Sneak","No stop"}, 0, "Method of resetting sprint"),
@@ -200,6 +202,9 @@ void register_builtin_modules(ModuleManager& mm) {
   mm.add(Module("inventory-hud", "Inventory", "Shows the items in your inventory on screen", Category::Visual, Behavior::create("inventory-hud"), {
   Setting::Float("inventory-hud-scale","Scale",1.0f, 0.6f, 2.0f, 0.05f, 2, "Size of the inventory"),
   Setting::Bool("inventory-hud-hotbar","Show hotbar",false, "Also show your hotbar under the inventory")
+  }));
+  mm.add(Module("cps-counter", "CPS Counter", "Shows your left and right clicks per second, including clicks from modules", Category::Visual, Behavior::create("cps-counter"), {
+  Setting::Float("cps-counter-scale","Scale",1.0f, 0.6f, 2.0f, 0.05f, 2, "Size of the panel")
   }));
   mm.add(Module("target-info", "Target Info", "Shows the player you are fighting: health, armor and distance", Category::Visual, Behavior::create("target-info"), {
   Setting::Float("target-info-scale","Scale",1.0f, 0.6f, 2.0f, 0.05f, 2, "Size of the panel")

@@ -79,6 +79,26 @@ struct InventoryHudB : Behavior {
 };
 REGISTER_BEHAVIOR(InventoryHudB, "inventory-hud");
 
+// ================================================================ CPS Counter
+struct CpsCounterB : Behavior {
+  void draw2D(Module& m, const GameSnapshot& s, DrawList& dl) override {
+    if (!m.enabled.load() || !hudbox::shown(m) || !s.inGame) return;
+    float sc = m.fval("cps-counter-scale");
+    float w = 150.f * sc, h = 46.f * sc, pad = 10.f * sc;
+    Vec2 tl = hudbox::place(m, s, w, h, 24.f, 24.f);
+    dl.rectFilled(tl, Vec2(tl.x + w, tl.y + h), kCardBg, 7.f);
+    float big = 16.f * sc, sub = 12.f * sc;
+    dl.text(Vec2(tl.x + pad, tl.y + pad), "CPS", kCardDim, sub);
+    float ty = tl.y + pad + sub + 4.f * sc;
+    std::string lt = "L " + std::to_string(clicks::leftCps());
+    std::string rt = "R " + std::to_string(clicks::rightCps());
+    dl.text(Vec2(tl.x + pad, ty), lt, kCardText, big);
+    Vec2 rs = dl.textSize(rt, big);
+    dl.text(Vec2(tl.x + w - pad - rs.x, ty), rt, kCardText, big);
+  }
+};
+REGISTER_BEHAVIOR(CpsCounterB, "cps-counter");
+
 // ================================================================ Target Info
 struct TargetInfoB : Behavior {
   void draw2D(Module& m, const GameSnapshot& s, DrawList& dl) override {

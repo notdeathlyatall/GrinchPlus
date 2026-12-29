@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <deque>
 #include <cmath>
+#include <mutex>
 
 namespace grinch::bh {
 
@@ -83,6 +84,32 @@ float backtrackDelay() {
   backtrackActive(); // refresh cache
   return s_btDelay;
 }
+
+// ---------------------------------------------------------------- CPS counter
+namespace clicks {
+static std::mutex g_mx;
+static std::deque<uint64_t> g_times[2];
+static void prune(uint64_t now) {
+  for (int b = 0; b < 2; b++)
+    while (!g_times[b].empty() && now - g_times[b].front() >= 1000) g_times[b].pop_front();
+}
+void record(int button) {
+  if (button < 0 || button > 1) return;
+  uint64_t now = nowMs();
+  std::lock_guard<std::mutex> lk(g_mx);
+  g_times[button].push_back(now);
+  prune(now);
+}
+static int cps(int button) {
+  if (button < 0 || button > 1) return 0;
+  uint64_t now = nowMs();
+  std::lock_guard<std::mutex> lk(g_mx);
+  prune(now);
+  return (int)g_times[button].size();
+}
+int leftCps() { return cps(0); }
+int rightCps() { return cps(1); }
+} // namespace clicks
 
 // ---------------------------------------------------------------- fake-lag state
 static bool g_fakeLagging = false;

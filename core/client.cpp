@@ -137,6 +137,8 @@ bool Client::handleMouseButton(int button, bool down) {
   // attack event fires for manual hits too): Shield Breaker On Hit, Re-Mace, combo
   // tracking. Resolved on the render thread (this can be the input hook thread).
   if (button == 0 && down && !snap_.onScreen) manualClick_.store(true);
+  // the CPS counter counts your real in-game clicks too
+  if ((button == 0 || button == 1) && down && !snap_.onScreen) bh::clicks::record(button);
   swallowNextClick.store(false);
   std::lock_guard<std::recursive_mutex> lk(mm_.mtx);
   for (auto& m : mm_.modules)

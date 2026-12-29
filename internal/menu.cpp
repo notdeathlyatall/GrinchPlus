@@ -512,6 +512,7 @@ struct HudElement { const char* id; const char* label; SideIcon icon; };
 static const HudElement kHudElements[] = {
   { "hud", "Text GUI", IProfiles }, { "duel-info", "Duel Info", ICombat }, { "target-info", "Target Info", ITarget },
   { "radar", "Radar", IRadar }, { "inventory-hud", "Inventory", IInventory },
+  { "cps-counter", "CPS Counter", IVisual },
   { "prime-chunk-finder", "Prime Chunk Finder", IUtility }, { "player-bypass", "Player Bypass", IRadar },
 };
 static const char* kQolGame[] = {
