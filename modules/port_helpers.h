@@ -235,12 +235,6 @@ inline const EntityInfo* findNamed(const GameSnapshot& s, const char* frag, floa
 // toughness, Resistance, and protection EPF (Protection + 2 x Blast Protection).
 constexpr float kPowerCrystal = 6.f;
 constexpr float kPowerAnchor = 5.f;
-// TNT minecart: 4 + random * 1.5 * min(horizontal speed, 5); the reference
-// assumes the worst case (random = 1).
-inline float tntCartPower(const EntityInfo& cart) {
-  Vec3 v = cart.pos - cart.prevPos;
-  return 4.f + 1.5f * std::min(std::sqrt(v.x * v.x + v.z * v.z), 5.f);
-}
 
 struct BlastTarget {
   Vec3 pos;                 // feet

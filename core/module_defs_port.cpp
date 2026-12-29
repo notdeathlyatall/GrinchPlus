@@ -142,29 +142,6 @@ void register_port_modules(ModuleManager& mm) {
   Setting::Bool("auto-armor-avoid-cursed", "Avoid Cursed", true, "Skips armor with Curse of Binding or Vanishing."),
   Setting::Float("auto-armor-delay", "Delay", 100.0f, 0.0f, 1000.0f, 1.0f, 0, "Waits at least this long between swaps (ms)."),
   }));
-  mm.add(Module("auto-cart", "Auto Cart", "Automatically places minecarts at your feet for cart-mode combat", Category::Combat, Behavior::create("auto-cart"), {
-  Setting::Float("auto-cart-switch-delay", "Switch Delay", 2.0f, 0.0f, 20.0f, 1.0f, 0, "Waits this many ticks between rail, cart, and weapon steps."),
-  Setting::Float("auto-cart-bow-back-delay", "Bow Back Delay", 0.0f, 0.0f, 20.0f, 1.0f, 0, "Waits this many ticks before swapping back after a post-shot placement."),
-  Setting::Float("auto-cart-min-charge", "Min Charge", 1.0f, 1.0f, 20.0f, 1.0f, 0, "Charges the bow this many ticks before the trigger releases. 20 = full."),
-  Setting::Float("auto-cart-arc", "Arc", 20.0f, 0.0f, 100.0f, 1.0f, 0, "Shot curvature for trigger shots: 0 = flattest arc that reaches, 100 = highest lob. Only picks among arcs that still land on the target."),
-  Setting::Key("auto-cart-trigger-bind", "Trigger Bind", 0, "Press to place rail and cart, then fire your bow or crossbow."),
-  Setting::Float("auto-cart-overload", "Overload", 1.0f, 1.0f, 4.0f, 1.0f, 0, "Stacks this many TNT carts on the rail when Overload Bind is used. 1 = off."),
-  Setting::Key("auto-cart-overload-bind", "Overload Bind", 0, "Press to fire toward your aim, then stack the carts at the predicted landing while the arrow is airborne. Or HOLD it while pressing Trigger Bind / while shooting to stack that placement."),
-  Setting::Float("auto-cart-overload-delay-min", "Overload Delay min", 50.0f, 0.0f, 1000.0f, 1.0f, 0, "Random wait in this range (ms) between stacked carts. Re-rolled per cart. Raise if your server flags fast placements."),
-  Setting::Float("auto-cart-overload-delay-max", "Overload Delay max", 150.0f, 0.0f, 1000.0f, 1.0f, 0, "Random wait in this range (ms) between stacked carts. Re-rolled per cart. Raise if your server flags fast placements."),
-  Setting::Bool("auto-cart-overload-hotbar-only", "Overload Hotbar Only", false, "Stacks only from the hotbar; never pulls carts from your main inventory mid-stack."),
-  Setting::Enum("auto-cart-place-mode", "Place Mode", {"Trajectory","Crosshair"}, 0, "Trajectory places at the predicted arrow landing; Crosshair places at your aim."),
-  Setting::Bool("auto-cart-on-bow-shot", "On Bow Shot", true, "Places rail and cart at the predicted landing after you shoot."),
-  Setting::Bool("auto-cart-auto-hit-placed", "Auto Hit Placed", true, "Aims at the nearest placed cart and releases at the perfect moment."),
-  Setting::Float("auto-cart-auto-hit-range", "Auto Hit Range", 24.0f, 5.0f, 50.0f, 0.5f, 1, "Scans for placed TNT carts within this distance (blocks)."),
-  Setting::Float("auto-cart-auto-hit-min-charge", "Auto Hit Min Charge", 20.0f, 10.0f, 20.0f, 1.0f, 0, "Requires this bow charge before auto-release (ticks). 20 = full."),
-  Setting::Bool("auto-cart-switch-back-to-bow", "Switch Back To Bow", true, "Returns to the bow slot after a passive placement."),
-  Setting::Bool("auto-cart-safe-blocks", "Safe Blocks", true, "Places a block between you and the cart to soak damage."),
-  Setting::Bool("auto-cart-silent-aim", "Silent Aim", true, "Aims at the landing block server-side; your camera never moves."),
-  Setting::Float("auto-cart-silent-aim-fov", "Silent Aim FOV", 180.0f, 0.0f, 180.0f, 1.0f, 0, "Caps silent aim at this yaw offset per tick (degrees)."),
-  Setting::Bool("auto-cart-render-path", "Render Path", true, "Highlights the predicted landing block while a bow is drawn."),
-  Setting::Color("auto-cart-render-color", "Render Color", 0xFF8376FCu, "Sets the landing highlight color."),
-  }));
   mm.add(Module("auto-crystal", "Auto Crystal", "Automatically places and explodes crystals", Category::Combat, Behavior::create("auto-crystal"), {
   Setting::Bool("auto-crystal-in-air", "In Air", false, "Keeps placing while airborne instead of timing out."),
   Setting::Bool("auto-crystal-damage-tick", "Damage Tick", false, "Breaks crystals only when they deal damage."),
@@ -314,22 +291,6 @@ void register_port_modules(ModuleManager& mm) {
   Setting::Float("auto-re-mace-rotation-smoothing", "Rotation Smoothing", 0.5f, 0.0f, 2.0f, 0.05f, 2, "Scales the re-aim rotation speed (x). Lower = slower, more human."),
   Setting::Float("auto-re-mace-above-them", "Above Them", 30.0f, 0.0f, 100.0f, 1.0f, 0, "Aims this far above the target when re-macing (degrees)."),
   }));
-  mm.add(Module("auto-safe-cart", "Auto Safe Cart", "Automatically covers threatening minecarts with blocks", Category::Combat, Behavior::create("auto-safe-cart"), {
-  Setting::Enum("auto-safe-cart-mode", "Mode", {"Silent","Legit"}, 0, "Silent scans for threatening carts and covers them itself; Legit only covers the spot you are looking at."),
-  Setting::Enum("auto-safe-cart-protect", "Protect", {"Both","Only Self","Only Enemy"}, 0, "Which carts get covered: Only Self covers carts you placed, Only Enemy covers carts other players placed."),
-  Setting::Float("auto-safe-cart-min-damage", "Min Damage", 5.0f, 0.0f, 30.0f, 0.5f, 1, "Covers only carts that would deal at least this damage (HP)."),
-  Setting::Float("auto-safe-cart-max-damage", "Max Damage", 5.0f, 0.0f, 30.0f, 0.5f, 1, "Stops covering once the damage left after placed blocks is at most this (HP)."),
-  Setting::Bool("auto-safe-cart-blocks-logs", "Blocks: Logs", true, "Blocks the cover can be built from; the first one found in your hotbar is used. Logs and Planks match every wood type."),
-  Setting::Bool("auto-safe-cart-blocks-planks", "Blocks: Planks", true, ""),
-  Setting::Bool("auto-safe-cart-blocks-cobblestone", "Blocks: Cobblestone", true, ""),
-  Setting::Bool("auto-safe-cart-blocks-obsidian", "Blocks: Obsidian", true, ""),
-  Setting::Float("auto-safe-cart-max-blocks", "Max Blocks", 2.0f, 1.0f, 4.0f, 1.0f, 0, "Caps how many blocks are placed against one cart; a second block is placed when the first does not soak enough damage."),
-  Setting::Float("auto-safe-cart-delay-min", "Delay min", 80.0f, 0.0f, 500.0f, 1.0f, 0, "Waits a random time in this range (ms) when a cart first threatens you and again between blocks. Re-rolled per placement so back-to-back covers don't share one rhythm."),
-  Setting::Float("auto-safe-cart-delay-max", "Delay max", 160.0f, 0.0f, 500.0f, 1.0f, 0, "Waits a random time in this range (ms) when a cart first threatens you and again between blocks. Re-rolled per placement so back-to-back covers don't share one rhythm."),
-  Setting::Enum("auto-safe-cart-swap", "Swap", {"None","Normal","Silent"}, 1, "None uses the held item; Normal switches hotbar; Silent swaps server-side."),
-  Setting::Float("auto-safe-cart-range", "Range", 10.0f, 3.0f, 15.0f, 1.0f, 0, "Scans for TNT carts within this distance (blocks)."),
-  Setting::Float("auto-safe-cart-fov", "FOV", 180.0f, 0.0f, 180.0f, 1.0f, 0, "Caps rotations at this yaw offset (degrees)."),
-  }));
   mm.add(Module("auto-shield", "Auto Shield", "Automatically blocks with your shield in combat", Category::Combat, Behavior::create("auto-shield"), {
   Setting::Float("auto-shield-target-distance", "Target Distance", 5.0f, 1.0f, 10.0f, 1.0f, 0, "Blocks with a target within this distance (blocks)."),
   Setting::Float("auto-shield-fov", "FOV", 90.0f, 0.0f, 180.0f, 1.0f, 0, "Blocks with a target within this view angle (degrees)."),
@@ -360,39 +321,6 @@ void register_port_modules(ModuleManager& mm) {
   }));
   mm.add(Module("breach-swap", "Breach Swap", "Automatically swaps to a breach mace when hitting someone", Category::Combat, Behavior::create("breach-swap"), {
   Setting::Float("breach-swap-chance", "Chance", 100.0f, 0.0f, 100.0f, 1.0f, 0, "Rolls this chance on each Breach swap opportunity (%)."),
-  }));
-  mm.add(Module("cart-aura", "Cart Aura", "Automatically attacks minecarts near you with human-like delays", Category::Combat, Behavior::create("cart-aura"), {
-  Setting::Float("cart-aura-reaction-delay-min", "Reaction Delay min", 100.0f, 0.0f, 1000.0f, 1.0f, 0, "Rolls a random delay in this window (ms) each time a new cart is acquired; the hit only fires once it passes. Aim starts tracking immediately — only the attack waits — so it reads as a human noticing the cart rather than an instant aura."),
-  Setting::Float("cart-aura-reaction-delay-max", "Reaction Delay max", 250.0f, 0.0f, 1000.0f, 1.0f, 0, "Rolls a random delay in this window (ms) each time a new cart is acquired; the hit only fires once it passes. Aim starts tracking immediately — only the attack waits — so it reads as a human noticing the cart rather than an instant aura."),
-  Setting::Float("cart-aura-swap-delay", "Swap Delay", 50.0f, 0.0f, 300.0f, 1.0f, 0, "Waits this long between the sword swap and the hit (ms). The swap always settles for at least one full tick regardless of this value."),
-  Setting::Bool("cart-aura-swap-back", "Swap Back", true, "Returns to the slot you were holding before the sword swap once the hit lands."),
-  Setting::Float("cart-aura-swap-back-delay", "Swap Back Delay", 50.0f, 0.0f, 300.0f, 1.0f, 0, "Waits this long between the hit and the swap back (ms)."),
-  Setting::Float("cart-aura-attack-delay-min", "Attack Delay min", 50.0f, 0.0f, 1000.0f, 1.0f, 0, "Rolls a random minimum delay in this window (ms) between consecutive hits — a fixed cadence between attack packets is an aura fingerprint, so the gap is re-rolled after every swing."),
-  Setting::Float("cart-aura-attack-delay-max", "Attack Delay max", 150.0f, 0.0f, 1000.0f, 1.0f, 0, "Rolls a random minimum delay in this window (ms) between consecutive hits — a fixed cadence between attack packets is an aura fingerprint, so the gap is re-rolled after every swing."),
-  Setting::Float("cart-aura-target-fov", "Target FOV", 180.0f, 30.0f, 360.0f, 1.0f, 0, "Filters candidate carts to those inside this angular cone from your view at acquisition time (degrees). 180 = hemisphere, 360 = disabled."),
-  Setting::Bool("cart-aura-humanized-aim", "Humanized Aim", true, "Adds a small distance-scaled jitter to the attack rotation so every hit doesn't ship the exact box-center angle — same correlate KillAura's Humanized Aim breaks for player targets."),
-  }));
-  mm.add(Module("cart-pearl-catch", "Cart Pearl Catch", "Detonates a minecart where enemy pearls land", Category::Combat, Behavior::create("cart-pearl-catch"), {
-  Setting::Float("cart-pearl-catch-scan-range", "Scan Range", 48.0f, 16.0f, 96.0f, 0.5f, 1, "Only tracks enemy pearls thrown within this distance (blocks)."),
-  Setting::Float("cart-pearl-catch-min-damage", "Min Damage", 15.0f, 0.0f, 40.0f, 0.5f, 1, "Only punishes when the predicted pre-armor blast damage at their landing is at least this (HP)."),
-  Setting::Float("cart-pearl-catch-max-self-damage", "Max Self Damage", 6.0f, 0.0f, 30.0f, 0.5f, 1, "Skips placements whose worst-case self-damage would exceed this (HP, armor-aware)."),
-  Setting::Bool("cart-pearl-catch-prefer-xbow", "Prefer Xbow", true, "Detonates with flint & steel + charged crossbow when both are in your hotbar; otherwise uses the bow."),
-  Setting::Float("cart-pearl-catch-switch-delay", "Switch Delay", 2.0f, 0.0f, 20.0f, 1.0f, 0, "Waits this many ticks between rail, cart, and fire steps."),
-  Setting::Bool("cart-pearl-catch-silent-aim", "Silent Aim", true, "Aims at placements and the shot server-side; your camera never moves."),
-  Setting::Float("cart-pearl-catch-silent-aim-fov", "Silent Aim FOV", 180.0f, 0.0f, 180.0f, 1.0f, 0, "Caps silent aim at this yaw offset per tick (degrees)."),
-  Setting::Bool("cart-pearl-catch-render", "Render", true, "Shows a TNT-minecart tag at the spot the cart will be placed, with the pearl's landing ETA."),
-  }));
-  mm.add(Module("cart-refill", "Cart Refill", "Auto-tops-up a chosen hotbar slot with TNT minecarts", Category::Utility, Behavior::create("cart-refill"), {
-  Setting::Enum("cart-refill-mode", "Mode", {"Always","Keybind"}, 0, "Always refills while the inventory is open; Keybind waits for the key."),
-  Setting::Key("cart-refill-refill-key", "Refill Key", 0, "Press to refill (Keybind mode)."),
-  Setting::Float("cart-refill-target-slot", "Target Slot", 9.0f, 1.0f, 9.0f, 1.0f, 0, "Keeps this hotbar slot topped up with a TNT minecart."),
-  Setting::Float("cart-refill-delay", "Delay", 100.0f, 0.0f, 1000.0f, 1.0f, 0, "Waits at least this long between refill clicks (ms)."),
-  }));
-  mm.add(Module("cart-stealer", "Cart Stealer", "Automatically pulls minecarts out of shulkers", Category::Utility, Behavior::create("cart-stealer"), {
-  Setting::Float("cart-stealer-delay-min", "Delay min", 50.0f, 0.0f, 1000.0f, 1.0f, 0, "Waits a random time in this range between cart pulls (ms)."),
-  Setting::Float("cart-stealer-delay-max", "Delay max", 100.0f, 0.0f, 1000.0f, 1.0f, 0, "Waits a random time in this range between cart pulls (ms)."),
-  Setting::Bool("cart-stealer-close", "Close", true, "Closes the shulker once every cart is taken (or only the shulker slot is left)."),
-  Setting::Key("cart-stealer-activate-key", "Activate Key", 0, "Hold to start stealing. Unbound = steal automatically while a shulker is open."),
   }));
   mm.add(Module("cobweb-placer", "Cobweb Placer", "Places cobwebs on the block your looking at", Category::Combat, Behavior::create("cobweb-placer"), {
   Setting::Enum("cobweb-placer-mode", "Mode", {"Manual","Auto"}, 0, "Manual places at your crosshair; Auto predicts landings and places itself."),
@@ -791,11 +719,6 @@ void register_port_modules(ModuleManager& mm) {
   }));
   mm.add(Module("xray", "XRay", "See ores and valuables through walls", Category::Visual, Behavior::create("xray"), {
   Setting::Bool("xray-full-bright", "Full Bright", true, "Fully lights every block. Some anticheats flag it; off keeps only ore glow."),
-  }));
-  mm.add(Module("xbow-cart", "Xbow Cart", "Places a minecart and detonates it with a charged crossbow", Category::Combat, Behavior::create("xbow-cart"), {
-  Setting::Float("xbow-cart-switch-delay", "Switch Delay", 2.0f, 0.0f, 20.0f, 1.0f, 0, "Waits this many ticks between rail, cart, fire, and crossbow steps."),
-  Setting::Bool("xbow-cart-silent-aim", "Silent Aim", true, "Aims at placements and the shot server-side; your camera never moves."),
-  Setting::Float("xbow-cart-silent-aim-fov", "Silent Aim FOV", 180.0f, 0.0f, 180.0f, 1.0f, 0, "Caps silent aim at this yaw offset per tick (degrees)."),
   }));
 
   // Supplement: reference settings the built-in (spec) modules do not have.
